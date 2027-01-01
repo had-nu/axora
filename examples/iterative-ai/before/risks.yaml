@@ -1,0 +1,33 @@
+- id: R-SDLC
+  title: Release without security review
+  owner: Engineering owner
+  annex_a_ids:
+  - A.8.25
+  threat: Undetected security defects
+  vulnerability: Release review omitted
+  likelihood: 4
+  impact: 4
+  rationale: Fictional ordinal rating
+  lifecycle_status: open
+- id: R-PRIVACY
+  title: Missing privacy assessment
+  owner: Data owner
+  annex_a_ids:
+  - A.5.34
+  threat: Unassessed use of personal data
+  vulnerability: Privacy impact review incomplete
+  likelihood: 2
+  impact: 3
+  rationale: Fictional ordinal rating
+  lifecycle_status: open
+- id: R-DELETE
+  title: Retention evidence unavailable
+  owner: Data owner
+  annex_a_ids:
+  - A.8.10
+  threat: Retention beyond defined period
+  vulnerability: Insufficient deletion evidence
+  likelihood: 3
+  impact: 4
+  rationale: Fictional ordinal rating
+  lifecycle_status: open

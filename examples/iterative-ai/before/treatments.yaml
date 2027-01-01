@@ -1,0 +1,39 @@
+- id: T-SDLC
+  risk_id: R-SDLC
+  finding_ids:
+  - A.8.25
+  option: mitigate
+  decision_status: approved
+  implementation_status: not_started
+  effectiveness_status: unassessed
+  action: Introduce and validate a release security review
+  owner: Engineering owner
+  approval_authority: risk_owner
+  approved_by: Fictional risk owner
+  approved_at: '2026-12-20'
+  target_date: '2027-02-01'
+  expected_evidence: Release review record and independent validation sample
+  success_criteria: Sampled release includes mandatory review and approval
+  residual_likelihood: 2
+  residual_impact: 3
+  residual_rationale: Fictional assessed residual risk target; not calculated from
+    coverage
+- id: T-PRIVACY
+  risk_id: R-PRIVACY
+  finding_ids:
+  - A.5.34
+  option: accept
+  decision_status: approved
+  implementation_status: not_applicable
+  effectiveness_status: unassessed
+  action: Record formal acceptance pending scheduled privacy review
+  owner: Data owner
+  approval_authority: risk_owner
+  approved_by: Fictional risk owner
+  approved_at: '2026-12-20'
+  justification: Fictional example only; accepted risk does not demonstrate control
+    coverage
+  review_by_date: '2027-06-30'
+  residual_likelihood: 2
+  residual_impact: 3
+  residual_rationale: Illustrative residual risk within configured appetite

@@ -12,14 +12,16 @@ import (
 )
 
 type EvidenceRef struct {
-	ID           string                    `json:"id"`
-	Ref          string                    `json:"ref"`
-	Verification domain.VerificationStatus `json:"verification_status"`
-	Current      bool                      `json:"current"`
-	VerifiedBy   string                    `json:"verified_by,omitempty"`
-	VerifiedAt   string                    `json:"verified_at,omitempty"`
-	CollectedAt  string                    `json:"collected_at,omitempty"`
-	Limitation   string                    `json:"limitation,omitempty"`
+	ID              string                    `json:"id"`
+	Ref             string                    `json:"ref"`
+	Verification    domain.VerificationStatus `json:"verification_status"`
+	Current         bool                      `json:"current"`
+	VerifiedBy      string                    `json:"verified_by,omitempty"`
+	VerifiedAt      string                    `json:"verified_at,omitempty"`
+	CollectedAt     string                    `json:"collected_at,omitempty"`
+	Limitation      string                    `json:"limitation,omitempty"`
+	IntegrityStatus string                    `json:"integrity_status,omitempty"`
+	ObservedSHA256  string                    `json:"observed_sha256,omitempty"`
 }
 
 type Candidate struct {
@@ -66,11 +68,21 @@ func dateValid(date string, asOf time.Time) bool {
 func evidence(ev domain.Evidence, id string, policy domain.EvidencePolicy, asOf time.Time) (EvidenceRef, int) {
 	fresh, reason := ev.CheckFreshness(asOf, id, policy)
 	ref := EvidenceRef{ID: ev.ID, Ref: ev.Ref, Verification: ev.VerificationStatus, Current: fresh, VerifiedBy: ev.VerifiedBy, VerifiedAt: ev.VerifiedAt, CollectedAt: ev.CollectedAt, Limitation: reason}
+	ref.IntegrityStatus = ev.IntegrityStatus
+	ref.ObservedSHA256 = ev.ObservedSHA256
+	if ev.IntegrityStatus == "mismatch" || ev.IntegrityStatus == "unavailable" {
+		ref.Limitation = ev.IntegrityReason
+		return ref, 0
+	}
 	if strings.HasPrefix(reason, "evidence is stale") {
 		return ref, 1
 	}
 	if !fresh {
 		return ref, 0
+	}
+	if ev.LocalPath != "" && ev.IntegrityStatus != "matched" {
+		ref.Limitation = "local evidence does not have a verified pinned digest"
+		return ref, 1
 	}
 	if ev.IsVerified() {
 		if !dateValid(ev.VerifiedAt, asOf) || ev.VerifiedAt < ev.CollectedAt {
@@ -333,11 +345,11 @@ func Evaluate(ws domain.Workspace, cat *catalog.Catalogue, asOf time.Time) []Fin
 			out = append(out, f)
 			continue
 		}
-		approved := s.ApprovedBy != "" && dateValid(s.ReviewedAt, asOf) && strings.TrimSpace(s.Justification) != ""
+		approved := strings.TrimSpace(s.ApprovedBy) != "" && dateValid(s.ReviewedAt, asOf) && strings.TrimSpace(s.Justification) != ""
 		if approved {
 			f.ApplicabilityConfidence = domain.ApplicabilityConfApprovedUnverif
 		}
-		if approved && s.VerifiedBy != "" && s.VerifiedBy != s.ApprovedBy && dateValid(s.VerifiedAt, asOf) && s.VerifiedAt >= s.ReviewedAt {
+		if approved && strings.TrimSpace(s.VerifiedBy) != "" && !strings.EqualFold(strings.TrimSpace(s.VerifiedBy), strings.TrimSpace(s.ApprovedBy)) && dateValid(s.VerifiedAt, asOf) && s.VerifiedAt >= s.ReviewedAt {
 			f.ApplicabilityConfidence = domain.ApplicabilityConfDecisionVerified
 		}
 		if f.Applicability == domain.ApplicabilityExcluded {

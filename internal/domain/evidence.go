@@ -24,6 +24,12 @@ type Evidence struct {
 	VerifiedBy         string             `yaml:"verified_by,omitempty" json:"verified_by,omitempty"`
 	VerifiedAt         string             `yaml:"verified_at,omitempty" json:"verified_at,omitempty"`
 	Notes              string             `yaml:"notes,omitempty" json:"notes,omitempty"`
+	LocalPath          string             `yaml:"local_path,omitempty" json:"local_path,omitempty"`
+	ExpectedSHA256     string             `yaml:"sha256,omitempty" json:"sha256,omitempty"`
+	// Observed integrity fields are populated from local files, never accepted from YAML.
+	IntegrityStatus string `yaml:"-" json:"-"`
+	ObservedSHA256  string `yaml:"-" json:"-"`
+	IntegrityReason string `yaml:"-" json:"-"`
 }
 
 // EvidencePolicy configures default freshness expectations in axora.yaml.

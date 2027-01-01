@@ -3,7 +3,9 @@
 package validate
 
 import (
+	"encoding/hex"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/had-nu/axora/internal/catalog"
@@ -66,6 +68,21 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 		addErr("invalid_authority_policy", "config", "", err.Error())
 	}
 
+	profiles := map[string]bool{}
+	for _, p := range ws.Config.Profiles {
+		if strings.TrimSpace(p.ID) == "" || p.ID == "all" || profiles[p.ID] || strings.TrimSpace(p.Name) == "" || strings.TrimSpace(p.Scope) == "" || len(p.ControlIDs) == 0 {
+			addErr("invalid_profile", "profile", p.ID, "profile requires a unique non-reserved id, name, scope and non-empty control_ids")
+		}
+		profiles[p.ID] = true
+		ids := map[string]bool{}
+		for _, id := range p.ControlIDs {
+			if !cat.Has(id) || ids[id] {
+				addErr("invalid_profile_control", "profile", p.ID, fmt.Sprintf("unknown or duplicate control %q", id))
+			}
+			ids[id] = true
+		}
+	}
+
 	// Index tombstones and detect duplicates.
 	closedIDs := make(map[string]domain.LifecycleTombstone)
 	for _, tb := range ws.Tombstones {
@@ -79,6 +96,10 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 		}
 		if !isValidDate(tb.TransitionedAt) {
 			addErr("invalid_date", "tombstone", tb.EntityID, fmt.Sprintf("invalid transitioned_at date %q", tb.TransitionedAt))
+		}
+		tr := domain.LifecycleTransition{Reason: tb.Reason, Actor: tb.Actor, TransitionedAt: tb.TransitionedAt}
+		if tb.FinalStatus == domain.LifecycleActive || tb.FinalStatus == domain.LifecycleOpen || domain.ValidateEntityLifecycle(tb.EntityType, tb.FinalStatus, &tr) != nil {
+			addErr("invalid_tombstone_status", "tombstone", tb.EntityID, "tombstone must record a valid terminal lifecycle state")
 		}
 		key := fmt.Sprintf("%s:%s", tb.EntityType, tb.EntityID)
 		if _, dup := closedIDs[key]; dup {
@@ -425,6 +446,17 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 			addErr("duplicate_id", "treatment", t.ID, "duplicate treatment id")
 		}
 		treatmentIDs[t.ID] = true
+		for _, id := range t.FindingIDs {
+			linked := false
+			for _, cid := range riskIDs[t.RiskID].AnnexAIDs {
+				if cid == id {
+					linked = true
+				}
+			}
+			if !cat.Has(id) || !linked {
+				addErr("broken_reference", "treatment", t.ID, fmt.Sprintf("finding control %q is not explicitly linked to its risk", id))
+			}
+		}
 		if _, ok := riskIDs[t.RiskID]; !ok {
 			addErr("broken_reference", "treatment", t.ID, fmt.Sprintf("risk_id %q not found", t.RiskID))
 		}
@@ -434,6 +466,23 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 		resScore, err := t.ResidualScore(ws.Config.RiskMatrix)
 		if err != nil {
 			addErr("invalid_risk_score", "treatment", t.ID, err.Error())
+		}
+		validateEvidences("treatment", t.ID, t.EffectivenessEvidence, addErr)
+		for _, dateField := range []struct{ label, value string }{{"target_date", t.TargetDate}, {"review_by_date", t.ReviewByDate}, {"effectiveness_verified_at", t.EffectivenessVerifiedAt}} {
+			if dateField.value != "" && !isValidDate(dateField.value) {
+				addErr("invalid_date", "treatment", t.ID, fmt.Sprintf("invalid %s", dateField.label))
+			}
+		}
+		if t.ConsultantPriorityOverride != "" {
+			valid := false
+			for _, band := range ws.Config.RiskMatrix.Bands {
+				if band.Name == t.ConsultantPriorityOverride {
+					valid = true
+				}
+			}
+			if !valid || strings.TrimSpace(t.OverrideRationale) == "" {
+				addAcc("invalid_priority_override", "treatment", t.ID, "priority override requires an existing band and rationale")
+			}
 		}
 		if t.Owner == "" {
 			addAcc("accountability_gap", "treatment", t.ID, "treatment missing owner")
@@ -471,6 +520,40 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 		}
 	}
 
+	graph := map[string][]string{}
+	for _, t := range ws.Treatments {
+		for _, dep := range t.Dependencies {
+			if treatmentIDs[dep] {
+				graph[t.ID] = append(graph[t.ID], dep)
+			}
+		}
+	}
+	visiting, visited := map[string]bool{}, map[string]bool{}
+	var cycle func(string) bool
+	cycle = func(id string) bool {
+		if visiting[id] {
+			return true
+		}
+		if visited[id] {
+			return false
+		}
+		visiting[id] = true
+		for _, dep := range graph[id] {
+			if cycle(dep) {
+				return true
+			}
+		}
+		delete(visiting, id)
+		visited[id] = true
+		return false
+	}
+	for _, t := range ws.Treatments {
+		if cycle(t.ID) {
+			addErr("dependency_cycle", "treatment", t.ID, "treatment dependency cycle detected")
+			break
+		}
+	}
+
 	return rep
 }
 
@@ -490,6 +573,12 @@ func validateEvidences(entity, ownerID string, evs []domain.Evidence, addErr fun
 		}
 		if ev.CollectedAt != "" && !isValidDate(ev.CollectedAt) {
 			addErr("invalid_date", entity, ownerID, fmt.Sprintf("evidence %q has invalid collected_at %q", ev.ID, ev.CollectedAt))
+		}
+		if ev.ExpectedSHA256 != "" {
+			digest := strings.TrimPrefix(ev.ExpectedSHA256, "sha256:")
+			if b, err := hex.DecodeString(digest); err != nil || len(b) != 32 || ev.LocalPath == "" {
+				addErr("invalid_evidence_digest", entity, ownerID, "sha256 requires a 64-digit hexadecimal digest and local_path")
+			}
 		}
 		if ev.MaxAgeDays < 0 {
 			addErr("invalid_evidence_age", entity, ownerID, "max_age_days cannot be negative")

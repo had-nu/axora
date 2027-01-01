@@ -10,6 +10,14 @@ type OrganisationContext struct {
 	ScopeStatement string `yaml:"scope_statement" json:"scope_statement"`
 }
 
+// AssessmentProfile selects catalogue controls for an engagement-specific assessment.
+type AssessmentProfile struct {
+	ID         string   `yaml:"id" json:"id"`
+	Name       string   `yaml:"name" json:"name"`
+	Scope      string   `yaml:"scope" json:"scope"`
+	ControlIDs []string `yaml:"control_ids" json:"control_ids"`
+}
+
 // WorkspaceConfig maps to axora.yaml.
 type WorkspaceConfig struct {
 	Organisation    OrganisationContext `yaml:"organisation" json:"organisation"`
@@ -17,6 +25,8 @@ type WorkspaceConfig struct {
 	RiskMatrix      RiskMatrixPolicy    `yaml:"risk_matrix" json:"risk_matrix"`
 	AuthorityPolicy AuthorityPolicy     `yaml:"authority_policy" json:"authority_policy"`
 	EvidencePolicy  EvidencePolicy      `yaml:"evidence_policy" json:"evidence_policy"`
+	Profiles        []AssessmentProfile `yaml:"assessment_profiles,omitempty" json:"assessment_profiles,omitempty"`
+	EngagementID    string              `yaml:"engagement_id,omitempty" json:"engagement_id,omitempty"`
 }
 
 // Workspace aggregates all consultant-authored inputs in memory for validation
@@ -273,6 +283,7 @@ type EffectivenessAssessmentRecord struct {
 	VerifiedBy string                       `yaml:"verified_by" json:"verified_by"`
 	VerifiedAt string                       `yaml:"verified_at" json:"verified_at"`
 	Notes      string                       `yaml:"notes,omitempty" json:"notes,omitempty"`
+	Evidence   []Evidence                   `yaml:"evidence,omitempty" json:"evidence,omitempty"`
 }
 
 // TreatmentDecision represents a Stage 4 treatment decision in treatments.yaml.
@@ -285,6 +296,10 @@ type TreatmentDecision struct {
 	ImplementationStatus       TreatmentImplementationStatus   `yaml:"implementation_status" json:"implementation_status"`
 	EffectivenessStatus        TreatmentEffectivenessStatus    `yaml:"effectiveness_status" json:"effectiveness_status"`
 	EffectivenessHistory       []EffectivenessAssessmentRecord `yaml:"effectiveness_history,omitempty" json:"effectiveness_history,omitempty"`
+	EffectivenessVerifiedBy    string                          `yaml:"effectiveness_verified_by,omitempty" json:"effectiveness_verified_by,omitempty"`
+	EffectivenessVerifiedAt    string                          `yaml:"effectiveness_verified_at,omitempty" json:"effectiveness_verified_at,omitempty"`
+	EffectivenessNotes         string                          `yaml:"effectiveness_notes,omitempty" json:"effectiveness_notes,omitempty"`
+	EffectivenessEvidence      []Evidence                      `yaml:"effectiveness_evidence,omitempty" json:"effectiveness_evidence,omitempty"`
 	Action                     string                          `yaml:"action" json:"action"`
 	Owner                      string                          `yaml:"owner" json:"owner"`
 	ApprovalAuthority          string                          `yaml:"approval_authority,omitempty" json:"approval_authority,omitempty"`
@@ -335,12 +350,17 @@ func (t *TreatmentDecision) ReassessEffectiveness(next TreatmentEffectivenessSta
 	if t.EffectivenessStatus != TreatEffUnassessed {
 		t.EffectivenessHistory = append(t.EffectivenessHistory, EffectivenessAssessmentRecord{
 			Status:     t.EffectivenessStatus,
-			VerifiedBy: verifiedBy,
-			VerifiedAt: verifiedAt,
-			Notes:      notes,
+			VerifiedBy: t.EffectivenessVerifiedBy,
+			VerifiedAt: t.EffectivenessVerifiedAt,
+			Notes:      t.EffectivenessNotes,
+			Evidence:   append([]Evidence(nil), t.EffectivenessEvidence...),
 		})
 	}
 	t.EffectivenessStatus = next
+	t.EffectivenessVerifiedBy = verifiedBy
+	t.EffectivenessVerifiedAt = verifiedAt
+	t.EffectivenessNotes = notes
+	t.EffectivenessEvidence = nil // old evidence cannot silently substantiate a new effectiveness assessment
 	return nil
 }
 
