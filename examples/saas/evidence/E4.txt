@@ -1,0 +1,3 @@
+SYNTHETIC TRAINING RECORD
+Backup restoration tests: criterion met.
+This is a fictional example, not independently verified real-world evidence.

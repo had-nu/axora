@@ -1,0 +1,3 @@
+SYNTHETIC TRAINING RECORD
+Remediation verification: criterion met.
+This is a fictional example, not independently verified real-world evidence.

@@ -155,6 +155,7 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 	// Validate mappings.
 	mappingIDs := make(map[string]bool)
 	confirmedPairs := make(map[string]bool)
+	pairStatuses := map[string]domain.MappingStatus{}
 	for _, m := range ws.Mappings {
 		if m.MappingID == "" || m.ControlID == "" || m.AnnexAID == "" {
 			addErr("missing_required_field", "mapping", m.MappingID, "mapping requires mapping_id, control_id, and annex_a_id")
@@ -184,6 +185,33 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 		if m.ReviewedAt != "" && !isValidDate(m.ReviewedAt) {
 			addErr("invalid_date", "mapping", m.MappingID, fmt.Sprintf("invalid reviewed_at date %q", m.ReviewedAt))
 		}
+		seenCriteria := map[string]bool{}
+		refs := map[string]bool{}
+		for _, ev := range controlIDs[m.ControlID].Evidences {
+			refs[ev.ID] = true
+		}
+		for _, cr := range m.Criteria {
+			if cr.ID == "" || cr.Description == "" || seenCriteria[cr.ID] {
+				addErr("invalid_criterion", "mapping", m.MappingID, "each criterion requires a unique id and description")
+			}
+			seenCriteria[cr.ID] = true
+			if !cr.EvaluationState.IsValid() {
+				addErr("invalid_criterion", "mapping", m.MappingID, "invalid evaluation_state")
+			}
+			if cr.EvaluationState == domain.CriterionUnmet && !cr.FailureOutcome.IsValid() {
+				addErr("invalid_criterion", "mapping", m.MappingID, "unmet criterion requires gap or partial failure_outcome")
+			}
+			for _, id := range cr.EvidenceIDs {
+				if !refs[id] {
+					addErr("broken_reference", "mapping", m.MappingID, fmt.Sprintf("criterion evidence %q not found in mapped control", id))
+				}
+			}
+		}
+		key := m.ControlID + "|" + m.AnnexAID
+		if prior, ok := pairStatuses[key]; ok {
+			addErr("duplicate_mapping_pair", "mapping", m.MappingID, fmt.Sprintf("pair already declared with status %q", prior))
+		}
+		pairStatuses[key] = m.Status
 		if m.Status == domain.MappingConfirmed {
 			confirmedPairs[m.ControlID+"|"+m.AnnexAID] = true
 		}
@@ -222,7 +250,15 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 			}
 			reqRoles[r] = true
 		}
+		seenMembers := map[string]bool{}
 		for _, mem := range b.Members {
+			if seenMembers[mem.ControlID] {
+				addErr("duplicate_bundle_member", "bundle", b.BundleID, "member control must be distinct")
+			}
+			seenMembers[mem.ControlID] = true
+			if !reqRoles[mem.Role] {
+				addErr("invalid_bundle_role", "bundle", b.BundleID, "member role not declared as required")
+			}
 			if !mem.Role.IsValid() {
 				addErr("invalid_enum", "bundle", b.BundleID, fmt.Sprintf("invalid member role %q", mem.Role))
 			}
@@ -232,7 +268,12 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 				addErr("unconfirmed_bundle_member", "bundle", b.BundleID, fmt.Sprintf("member control %q lacks confirmed mapping to %s", mem.ControlID, b.AnnexAID))
 			}
 		}
+		seenBundleCriteria := map[string]bool{}
 		for _, cr := range b.BundleCriteria {
+			if seenBundleCriteria[cr.CriterionID] {
+				addErr("duplicate_criterion", "bundle", b.BundleID, "duplicate bundle criterion id")
+			}
+			seenBundleCriteria[cr.CriterionID] = true
 			if cr.CriterionID == "" || cr.Description == "" {
 				addErr("missing_required_field", "bundle", b.BundleID, "bundle criterion requires criterion_id and description")
 			}
@@ -241,6 +282,21 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 			}
 			if !cr.EvaluationState.IsValid() {
 				addErr("invalid_enum", "bundle", b.BundleID, fmt.Sprintf("criterion %q has invalid evaluation_state %q", cr.CriterionID, cr.EvaluationState))
+			}
+			for _, ref := range cr.EvidenceRefs {
+				eligible := false
+				for _, mem := range b.Members {
+					if mem.ControlID == ref.ControlID && mem.Role == cr.TargetRole {
+						for _, ev := range controlIDs[mem.ControlID].Evidences {
+							if ev.ID == ref.EvidenceID {
+								eligible = true
+							}
+						}
+					}
+				}
+				if !eligible {
+					addErr("broken_reference", "bundle", b.BundleID, fmt.Sprintf("criterion %q evidence %s/%s is not from its target role", cr.CriterionID, ref.ControlID, ref.EvidenceID))
+				}
 			}
 			if cr.FailureOutcome != "" && !cr.FailureOutcome.IsValid() {
 				addErr("invalid_enum", "bundle", b.BundleID, fmt.Sprintf("criterion %q has invalid failure_outcome %q", cr.CriterionID, cr.FailureOutcome))
@@ -257,6 +313,9 @@ func ValidateWorkspace(ws domain.Workspace, cat *catalog.Catalogue) Report {
 		if da.ID == "" || da.AnnexAID == "" {
 			addErr("missing_required_field", "direct_assessment", da.ID, "direct assessment requires id and annex_a_id")
 			continue
+		}
+		if directIDs[da.ID] {
+			addErr("duplicate_id", "direct_assessment", da.ID, "duplicate direct assessment id")
 		}
 		directIDs[da.ID] = true
 		if _, closed := closedIDs[fmt.Sprintf("%s:%s", domain.EntityDirectAssessment, da.ID)]; closed && da.LifecycleStatus == domain.LifecycleActive {
@@ -431,6 +490,9 @@ func validateEvidences(entity, ownerID string, evs []domain.Evidence, addErr fun
 		}
 		if ev.CollectedAt != "" && !isValidDate(ev.CollectedAt) {
 			addErr("invalid_date", entity, ownerID, fmt.Sprintf("evidence %q has invalid collected_at %q", ev.ID, ev.CollectedAt))
+		}
+		if ev.MaxAgeDays < 0 {
+			addErr("invalid_evidence_age", entity, ownerID, "max_age_days cannot be negative")
 		}
 		if ev.VerificationStatus == domain.VerificationVerified {
 			if ev.VerifiedBy == "" || !isValidDate(ev.VerifiedAt) {

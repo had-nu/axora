@@ -1,0 +1,103 @@
+- mapping_id: M1
+  control_id: C1
+  annex_a_id: A.5.1
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2026-12-15'
+  rationale: Assessor linked illustrative security policy records to the control.
+  criteria:
+  - id: criterion-1
+    description: Assess whether the scoped security policy objective is demonstrated
+    evaluation_state: met
+    evidence_ids:
+    - E1
+- mapping_id: M2
+  control_id: C2
+  annex_a_id: A.5.18
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2026-12-15'
+  rationale: Assessor linked illustrative access reviews records to the control.
+  criteria:
+  - id: criterion-1
+    description: Assess whether the scoped access reviews objective is demonstrated
+    evaluation_state: unmet
+    failure_outcome: partial
+    evidence_ids:
+    - E2
+- mapping_id: M3
+  control_id: C3
+  annex_a_id: A.8.8
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2026-12-15'
+  rationale: Assessor linked illustrative remediation verification records to the
+    control.
+  criteria:
+  - id: criterion-1
+    description: Assess whether the scoped remediation verification objective is demonstrated
+    evaluation_state: met
+    evidence_ids:
+    - E3
+- mapping_id: M4
+  control_id: C4
+  annex_a_id: A.8.13
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2026-12-15'
+  rationale: Assessor linked illustrative backup restoration tests records to the
+    control.
+  criteria:
+  - id: criterion-1
+    description: Assess whether the scoped backup restoration tests objective is demonstrated
+    evaluation_state: met
+    evidence_ids:
+    - E4
+- mapping_id: M5
+  control_id: C5
+  annex_a_id: A.8.25
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2026-12-15'
+  rationale: Assessor linked illustrative secure development evidence records to the
+    control.
+  criteria:
+  - id: criterion-1
+    description: Assess whether the scoped secure development evidence objective is
+      demonstrated
+    evaluation_state: met
+- mapping_id: M6
+  control_id: C6
+  annex_a_id: A.6.3
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2026-12-15'
+  rationale: Assessor linked illustrative training measurement records to the control.
+  criteria:
+  - id: criterion-1
+    description: Assess whether the scoped training measurement objective is demonstrated
+    evaluation_state: unmet
+    failure_outcome: partial
+    evidence_ids:
+    - E6
+- mapping_id: M7
+  control_id: C7
+  annex_a_id: A.5.2
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2026-12-15'
+  rationale: Assessor linked illustrative security ownership records to the control.
+  criteria:
+  - id: criterion-1
+    description: Assess whether the scoped security ownership objective is demonstrated
+    evaluation_state: unmet
+    failure_outcome: partial
+    evidence_ids:
+    - E7

@@ -1,0 +1,109 @@
+- id: C1
+  name: Security policy
+  owner: Security
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: high
+  lifecycle_status: active
+  evidences:
+  - id: E1
+    type: record
+    ref: evidence/E1.txt
+    collected_at: '2026-12-10'
+    verification_status: verified
+    verified_by: Fictional assessor
+    verified_at: '2026-12-15'
+- id: C2
+  name: Access reviews
+  owner: IAM
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: medium
+  lifecycle_status: active
+  evidences:
+  - id: E2
+    type: record
+    ref: evidence/E2.txt
+    collected_at: '2026-12-10'
+    verification_status: verified
+    verified_by: Fictional assessor
+    verified_at: '2026-12-15'
+- id: C3
+  name: Remediation verification
+  owner: Engineering
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: high
+  lifecycle_status: active
+  evidences:
+  - id: E3
+    type: record
+    ref: evidence/E3.txt
+    collected_at: '2026-12-10'
+    verification_status: self_declared
+- id: C4
+  name: Backup restoration tests
+  owner: Operations
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: high
+  lifecycle_status: active
+  evidences:
+  - id: E4
+    type: record
+    ref: evidence/E4.txt
+    collected_at: '2026-05-01'
+    verification_status: verified
+    verified_by: Fictional assessor
+    verified_at: '2026-12-15'
+- id: C5
+  name: Secure development evidence
+  owner: Engineering
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: high
+  lifecycle_status: active
+- id: C6
+  name: Training measurement
+  owner: People
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: medium
+  lifecycle_status: active
+  evidences:
+  - id: E6
+    type: record
+    ref: evidence/E6.txt
+    collected_at: '2026-12-10'
+    verification_status: verified
+    verified_by: Fictional assessor
+    verified_at: '2026-12-15'
+- id: C7
+  name: Security ownership
+  owner: ''
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: medium
+  lifecycle_status: active
+  evidences:
+  - id: E7
+    type: record
+    ref: evidence/E7.txt
+    collected_at: '2026-12-10'
+    verification_status: verified
+    verified_by: Fictional assessor
+    verified_at: '2026-12-15'

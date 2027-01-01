@@ -1,0 +1,43 @@
+organisation:
+  name: Example SaaS Ltd
+  sector: Software services
+  employee_count: 80
+  scope_statement: Fictional cloud SaaS operations; illustrative assessment only
+framework: iso27001-annex-a
+risk_matrix:
+  matrix_id: ordinal-5x5-default
+  matrix_version: '1.0'
+  likelihood_max: 5
+  impact_max: 5
+  impact_aggregation: max_dimension
+  likelihood_criteria:
+    1: Rare
+    2: Unlikely
+    3: Possible
+    4: Likely
+    5: Almost certain
+  impact_criteria:
+    availability: Service or data disruption impact (1-5)
+    confidentiality: Unauthorised disclosure impact (1-5)
+    integrity: Unauthorised modification impact (1-5)
+    legal: Regulatory or contractual liability impact (1-5)
+    operational: Operational delivery impact (1-5)
+  bands:
+  - name: low
+    min: 1
+    max: 4
+  - name: medium
+    min: 5
+    max: 9
+  - name: high
+    min: 10
+    max: 16
+  - name: critical
+    min: 17
+    max: 25
+  risk_appetite_max: 9
+authority_policy:
+  standard_approval_authority: risk_owner
+  exception_approval_authority: executive
+evidence_policy:
+  default_max_age_days: 90

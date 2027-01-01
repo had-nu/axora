@@ -22,16 +22,16 @@ type WorkspaceConfig struct {
 // Workspace aggregates all consultant-authored inputs in memory for validation
 // and domain evaluation without coupling to filesystem layout.
 type Workspace struct {
-	Config            WorkspaceConfig             `yaml:"config" json:"config"`
-	Assets            []Asset                     `yaml:"assets" json:"assets"`
-	Controls          []ExistingControl           `yaml:"controls" json:"controls"`
-	Mappings          []ControlMapping            `yaml:"mappings" json:"mappings"`
+	Config            WorkspaceConfig               `yaml:"config" json:"config"`
+	Assets            []Asset                       `yaml:"assets" json:"assets"`
+	Controls          []ExistingControl             `yaml:"controls" json:"controls"`
+	Mappings          []ControlMapping              `yaml:"mappings" json:"mappings"`
 	Bundles           []ControlImplementationBundle `yaml:"bundles" json:"bundles"`
-	DirectAssessments []DirectAssessment          `yaml:"assessments" json:"assessments"`
-	SoA               []SoAEntry                  `yaml:"soa" json:"soa"`
-	Risks             []Risk                      `yaml:"risks" json:"risks"`
-	Treatments        []TreatmentDecision         `yaml:"treatments" json:"treatments"`
-	Tombstones        []LifecycleTombstone        `yaml:"tombstones" json:"tombstones"`
+	DirectAssessments []DirectAssessment            `yaml:"assessments" json:"assessments"`
+	SoA               []SoAEntry                    `yaml:"soa" json:"soa"`
+	Risks             []Risk                        `yaml:"risks" json:"risks"`
+	Treatments        []TreatmentDecision           `yaml:"treatments" json:"treatments"`
+	Tombstones        []LifecycleTombstone          `yaml:"tombstones" json:"tombstones"`
 }
 
 // LifecycleTransition captures mandatory audit metadata for non-initial lifecycle changes.
@@ -92,23 +92,39 @@ type ExistingControl struct {
 	Transition      *LifecycleTransition `yaml:"transition,omitempty" json:"transition,omitempty"`
 }
 
+// MappingCriterion is a consultant-defined test of one mapped control.
+type MappingCriterion struct {
+	ID              string                   `yaml:"id" json:"id"`
+	Description     string                   `yaml:"description" json:"description"`
+	EvaluationState CriterionEvaluationState `yaml:"evaluation_state" json:"evaluation_state"`
+	EvidenceIDs     []string                 `yaml:"evidence_ids,omitempty" json:"evidence_ids,omitempty"`
+	FailureOutcome  BundleFailureOutcome     `yaml:"failure_outcome,omitempty" json:"failure_outcome,omitempty"`
+}
+
 // ControlMapping links an ExistingControl to an Annex A control with human review state.
 type ControlMapping struct {
-	MappingID  string        `yaml:"mapping_id" json:"mapping_id"`
-	ControlID  string        `yaml:"control_id" json:"control_id"`
-	AnnexAID   string        `yaml:"annex_a_id" json:"annex_a_id"`
-	Status     MappingStatus `yaml:"status" json:"status"`
-	Source     MappingSource `yaml:"source" json:"source"`
-	Provenance string        `yaml:"provenance,omitempty" json:"provenance,omitempty"`
-	ReviewedBy string        `yaml:"reviewed_by,omitempty" json:"reviewed_by,omitempty"`
-	ReviewedAt string        `yaml:"reviewed_at,omitempty" json:"reviewed_at,omitempty"`
-	Rationale  string        `yaml:"rationale,omitempty" json:"rationale,omitempty"`
+	MappingID  string             `yaml:"mapping_id" json:"mapping_id"`
+	ControlID  string             `yaml:"control_id" json:"control_id"`
+	AnnexAID   string             `yaml:"annex_a_id" json:"annex_a_id"`
+	Status     MappingStatus      `yaml:"status" json:"status"`
+	Source     MappingSource      `yaml:"source" json:"source"`
+	Provenance string             `yaml:"provenance,omitempty" json:"provenance,omitempty"`
+	ReviewedBy string             `yaml:"reviewed_by,omitempty" json:"reviewed_by,omitempty"`
+	ReviewedAt string             `yaml:"reviewed_at,omitempty" json:"reviewed_at,omitempty"`
+	Rationale  string             `yaml:"rationale,omitempty" json:"rationale,omitempty"`
+	Criteria   []MappingCriterion `yaml:"criteria,omitempty" json:"criteria,omitempty"`
 }
 
 // BundleMember binds an ExistingControl to a declared role in a ControlImplementationBundle.
 type BundleMember struct {
 	ControlID string     `yaml:"control_id" json:"control_id"`
 	Role      BundleRole `yaml:"role" json:"role"`
+}
+
+// BundleEvidenceRef binds a criterion to evidence from a member of its target role.
+type BundleEvidenceRef struct {
+	ControlID  string `yaml:"control_id" json:"control_id"`
+	EvidenceID string `yaml:"evidence_id" json:"evidence_id"`
 }
 
 // BundleCriterion records a consultant-defined sufficiency criterion for a bundle.
@@ -118,6 +134,7 @@ type BundleCriterion struct {
 	TargetRole      BundleRole               `yaml:"target_role" json:"target_role"`
 	EvaluationState CriterionEvaluationState `yaml:"evaluation_state" json:"evaluation_state"`
 	FailureOutcome  BundleFailureOutcome     `yaml:"failure_outcome,omitempty" json:"failure_outcome,omitempty"`
+	EvidenceRefs    []BundleEvidenceRef      `yaml:"evidence_refs,omitempty" json:"evidence_refs,omitempty"`
 }
 
 // ControlImplementationBundle explicitly aggregates complementary ExistingControls
