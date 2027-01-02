@@ -1,0 +1,13 @@
+[*] AXORA  ASSESSMENT COMPARISON                                  v0.3.0-mvp
+----------------------------------------------------------------------------
++- COMPARISON SESSION-------------------------------------------comparable +
+| Before       2027-01-01                                                  |
+| After        2027-04-01                                                  |
+| Run SHA-256  sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa |
+|              aaaaaaaaaaaa                                                |
++--------------------------------------------------------------------------+
+
+CHANGED RECORDS
+Control  Before  After    Reason
+-------  ------  -------  ------------------------
+A.8.25   gap     covered  Verified review evidence

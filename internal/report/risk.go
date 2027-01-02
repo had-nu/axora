@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"github.com/had-nu/axora/internal/ui"
 	"io"
 	"sort"
 	"strings"
@@ -435,6 +436,10 @@ func BuildRoadmap(r Run) (Roadmap, error) {
 }
 
 func RenderRisk(w io.Writer, r RiskReport, format string) error {
+	format = ui.Format(w, format, "markdown")
+	if format == "text" {
+		return renderRiskText(w, r)
+	}
 	if format == "json" {
 		e := json.NewEncoder(w)
 		e.SetIndent("", "  ")
@@ -485,6 +490,10 @@ func RenderRisk(w io.Writer, r RiskReport, format string) error {
 	return err
 }
 func RenderRoadmap(w io.Writer, r Roadmap, format string) error {
+	format = ui.Format(w, format, "markdown")
+	if format == "text" {
+		return renderRoadmapText(w, r)
+	}
 	if format == "json" {
 		e := json.NewEncoder(w)
 		e.SetIndent("", "  ")

@@ -4,6 +4,10 @@ An offline, evidence-based control assessment instrument for security consultant
 
 The reference catalogue is ISO/IEC 27001:2022 Annex A (93 controls). The assessment engine is catalogue-driven rather than a collection of hard-coded control tests. Clauses 4–10 and AI-specific frameworks are outside the current scope.
 
+![Axora terminal assessment showing scoped control counts, evidence integrity issues, implementation status and assessment confidence](doc/screenshots/assessment.png)
+
+*Scoped assessment of the fictional AI assistant in the [iterative AI example](examples/iterative-ai/). The terminal distinguishes control implementation from the strength of the supporting evidence.*
+
 ## Build and use
 
 Requires Go 1.24 or later. No service, database, network access or API is required at runtime.
@@ -15,6 +19,20 @@ bin/axora init --workspace ./client --organisation "Example Ltd" --scope "Cloud 
 bin/axora validate --workspace ./client
 bin/axora assess --workspace ./client --actor "Reviewer" --format markdown
 ```
+
+## Terminal presentation
+
+The terminal renderer follows the visual hierarchy of [Wardex](https://github.com/had-nu/wardex/blob/main/doc/architecture/TERMINAL_UI.md): a compact product header, session and summary cards, semantic status colours, responsive tables and detailed finding cards. Axora uses the portfolio's carmine brand accent. Results remain labelled, so colour is never required to interpret a state.
+
+Interactive TTYs select human-readable `text` by default (`--format auto`). Redirecting or piping output retains the previous structured default (Markdown for reports, JSON for validation/history). Explicit `--format markdown`, `--format json` and `--format csv` bypass the terminal renderer entirely. Explicit `--format text` on pipes/files produces undecorated text without ANSI. `NO_COLOR` disables colour, `TERM=dumb` and non-UTF-8 locales select ASCII, and CI disables interactive decoration. Narrow terminals switch to stacked rows and wrap values, including hashes, rather than truncating evidence. Credential-bearing URL components are masked in human reference displays; do not store secrets in free-text fields.
+
+```sh
+bin/axora diff --before before.json --after after.json
+NO_COLOR=1 bin/axora report --run after.json
+bin/axora report --run after.json --format markdown > assessment.md
+```
+
+Validation and history support `auto|text|json`. Import previews, CSV inventory exports, checkpoint manifests and digest verification remain machine-oriented commands. The assessment engine version and comparison semantics are unchanged by this presentation-only increment.
 
 Initialisation requires an empty or new directory. Review the illustrative risk matrix, authority policy and evidence freshness defaults before entering engagement data. All 93 SoA entries begin unassessed. The tool does not silently infer applicability.
 
@@ -109,6 +127,10 @@ Risks and treatments are authored in `risks.yaml` and `treatments.yaml`. Link th
 The roadmap orders explicit treatments by ordinal priority and deadline, preserves justified consultant overrides, highlights unresolved prerequisites, missing owners and evidence expectations, and identifies risks lacking a treatment decision. It does not invent a risk score or treatment for an unlinked finding.
 
 ### History and comparison
+
+![Axora terminal comparison showing the two assessment dates, run hashes and changes to individual control evaluations](doc/screenshots/comparison.png)
+
+*Excerpt of the three-month reassessment: the same four controls are compared, and the verified improvement in A.8.25 is distinguished from other recorded changes.*
 
 ```sh
 bin/axora assess --workspace ./client --profile secure-ai --actor "Reviewer" \

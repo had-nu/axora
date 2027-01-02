@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/had-nu/axora/internal/domain"
+	"github.com/had-nu/axora/internal/ui"
 	"github.com/had-nu/axora/internal/validate"
 	"github.com/had-nu/axora/internal/workspace"
 	"io"
@@ -12,6 +13,10 @@ import (
 )
 
 func RenderEvidence(w io.Writer, records []workspace.EvidenceRecord, format string) error {
+	format = ui.Format(w, format, "markdown")
+	if format == "text" {
+		return renderEvidenceText(w, records)
+	}
 	switch format {
 	case "json":
 		enc := json.NewEncoder(w)
