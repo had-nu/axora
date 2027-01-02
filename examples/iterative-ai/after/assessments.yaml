@@ -1,0 +1,8 @@
+- id: D-PRIVACY
+  annex_a_id: A.5.34
+  conclusion: gap
+  observation: Fictional assessor observed no completed privacy impact review for
+    the scoped service
+  assessed_by: Fictional assessor
+  assessed_at: '2027-03-31'
+  lifecycle_status: active

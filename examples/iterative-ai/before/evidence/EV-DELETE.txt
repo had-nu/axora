@@ -1,0 +1,2 @@
+SYNTHETIC EXERCISE RECORD
+Deletion test demonstrated that scoped records were removed within the declared retention policy.

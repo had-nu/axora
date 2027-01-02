@@ -1,0 +1,57 @@
+- id: C-SDLC
+  name: Release security review
+  owner: Engineering owner
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: medium
+  evidences:
+  - id: EV-SDLC
+    type: test_record
+    ref: evidence/EV-SDLC.txt
+    local_path: evidence/EV-SDLC.txt
+    sha256: 406db62231c940d47d1c5be8dd7ab0527da2aca64098c49c93f5424d5108bb2b
+    collected_at: '2026-12-20'
+    verification_status: verified
+    verified_by: Fictional assessor
+    verified_at: '2026-12-20'
+  lifecycle_status: active
+- id: C-CODE
+  name: Secure coding review
+  owner: Engineering owner
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: high
+  evidences:
+  - id: EV-CODE
+    type: test_record
+    ref: evidence/EV-CODE.txt
+    local_path: evidence/EV-CODE.txt
+    sha256: 5555a1c16c213f03f0b5e70a8e0b879d0c145ce3663b5080d07de958ba9f7ba0
+    collected_at: '2026-12-20'
+    verification_status: verified
+    verified_by: Fictional assessor
+    verified_at: '2026-12-20'
+  lifecycle_status: active
+- id: C-DEL
+  name: Retention and deletion
+  owner: Engineering owner
+  documented:
+    exists: true
+  implemented:
+    exists: true
+    effectiveness: high
+  evidences:
+  - id: EV-DELETE
+    type: test_record
+    ref: evidence/EV-DELETE.txt
+    local_path: evidence/EV-DELETE.txt
+    sha256: 0d63ec52e4ea6b4e1745d490c638b71b2a78737007534852089e29623e3d634a
+    collected_at: '2026-12-20'
+    verification_status: verified
+    verified_by: Fictional assessor
+    verified_at: '2026-12-20'
+  lifecycle_status: active

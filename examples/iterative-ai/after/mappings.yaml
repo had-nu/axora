@@ -1,0 +1,45 @@
+- mapping_id: M-C-SDLC
+  control_id: C-SDLC
+  annex_a_id: A.8.25
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2027-03-31'
+  rationale: Illustrative reviewed mapping for scoped AI assessment
+  criteria:
+  - id: criterion-1
+    description: Required security review is evidenced before release
+    evaluation_state: met
+    failure_outcome: gap
+    evidence_ids:
+    - EV-SDLC
+- mapping_id: M-C-CODE
+  control_id: C-CODE
+  annex_a_id: A.8.28
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2027-03-31'
+  rationale: Illustrative reviewed mapping for scoped AI assessment
+  criteria:
+  - id: criterion-1
+    description: Secure coding review is completed and evidenced
+    evaluation_state: met
+    failure_outcome: gap
+    evidence_ids:
+    - EV-CODE
+- mapping_id: M-C-DEL
+  control_id: C-DEL
+  annex_a_id: A.8.10
+  status: confirmed
+  source: manual
+  reviewed_by: Fictional assessor
+  reviewed_at: '2027-03-31'
+  rationale: Illustrative reviewed mapping for scoped AI assessment
+  criteria:
+  - id: criterion-1
+    description: Scoped records are demonstrably deleted within the defined period
+    evaluation_state: met
+    failure_outcome: gap
+    evidence_ids:
+    - EV-DELETE

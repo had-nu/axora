@@ -10,6 +10,14 @@ type OrganisationContext struct {
 	ScopeStatement string `yaml:"scope_statement" json:"scope_statement"`
 }
 
+// AssessmentProfile selects catalogue controls for an engagement-specific assessment.
+type AssessmentProfile struct {
+	ID         string   `yaml:"id" json:"id"`
+	Name       string   `yaml:"name" json:"name"`
+	Scope      string   `yaml:"scope" json:"scope"`
+	ControlIDs []string `yaml:"control_ids" json:"control_ids"`
+}
+
 // WorkspaceConfig maps to axora.yaml.
 type WorkspaceConfig struct {
 	Organisation    OrganisationContext `yaml:"organisation" json:"organisation"`
@@ -17,21 +25,23 @@ type WorkspaceConfig struct {
 	RiskMatrix      RiskMatrixPolicy    `yaml:"risk_matrix" json:"risk_matrix"`
 	AuthorityPolicy AuthorityPolicy     `yaml:"authority_policy" json:"authority_policy"`
 	EvidencePolicy  EvidencePolicy      `yaml:"evidence_policy" json:"evidence_policy"`
+	Profiles        []AssessmentProfile `yaml:"assessment_profiles,omitempty" json:"assessment_profiles,omitempty"`
+	EngagementID    string              `yaml:"engagement_id,omitempty" json:"engagement_id,omitempty"`
 }
 
 // Workspace aggregates all consultant-authored inputs in memory for validation
 // and domain evaluation without coupling to filesystem layout.
 type Workspace struct {
-	Config            WorkspaceConfig             `yaml:"config" json:"config"`
-	Assets            []Asset                     `yaml:"assets" json:"assets"`
-	Controls          []ExistingControl           `yaml:"controls" json:"controls"`
-	Mappings          []ControlMapping            `yaml:"mappings" json:"mappings"`
+	Config            WorkspaceConfig               `yaml:"config" json:"config"`
+	Assets            []Asset                       `yaml:"assets" json:"assets"`
+	Controls          []ExistingControl             `yaml:"controls" json:"controls"`
+	Mappings          []ControlMapping              `yaml:"mappings" json:"mappings"`
 	Bundles           []ControlImplementationBundle `yaml:"bundles" json:"bundles"`
-	DirectAssessments []DirectAssessment          `yaml:"assessments" json:"assessments"`
-	SoA               []SoAEntry                  `yaml:"soa" json:"soa"`
-	Risks             []Risk                      `yaml:"risks" json:"risks"`
-	Treatments        []TreatmentDecision         `yaml:"treatments" json:"treatments"`
-	Tombstones        []LifecycleTombstone        `yaml:"tombstones" json:"tombstones"`
+	DirectAssessments []DirectAssessment            `yaml:"assessments" json:"assessments"`
+	SoA               []SoAEntry                    `yaml:"soa" json:"soa"`
+	Risks             []Risk                        `yaml:"risks" json:"risks"`
+	Treatments        []TreatmentDecision           `yaml:"treatments" json:"treatments"`
+	Tombstones        []LifecycleTombstone          `yaml:"tombstones" json:"tombstones"`
 }
 
 // LifecycleTransition captures mandatory audit metadata for non-initial lifecycle changes.
@@ -92,23 +102,39 @@ type ExistingControl struct {
 	Transition      *LifecycleTransition `yaml:"transition,omitempty" json:"transition,omitempty"`
 }
 
+// MappingCriterion is a consultant-defined test of one mapped control.
+type MappingCriterion struct {
+	ID              string                   `yaml:"id" json:"id"`
+	Description     string                   `yaml:"description" json:"description"`
+	EvaluationState CriterionEvaluationState `yaml:"evaluation_state" json:"evaluation_state"`
+	EvidenceIDs     []string                 `yaml:"evidence_ids,omitempty" json:"evidence_ids,omitempty"`
+	FailureOutcome  BundleFailureOutcome     `yaml:"failure_outcome,omitempty" json:"failure_outcome,omitempty"`
+}
+
 // ControlMapping links an ExistingControl to an Annex A control with human review state.
 type ControlMapping struct {
-	MappingID  string        `yaml:"mapping_id" json:"mapping_id"`
-	ControlID  string        `yaml:"control_id" json:"control_id"`
-	AnnexAID   string        `yaml:"annex_a_id" json:"annex_a_id"`
-	Status     MappingStatus `yaml:"status" json:"status"`
-	Source     MappingSource `yaml:"source" json:"source"`
-	Provenance string        `yaml:"provenance,omitempty" json:"provenance,omitempty"`
-	ReviewedBy string        `yaml:"reviewed_by,omitempty" json:"reviewed_by,omitempty"`
-	ReviewedAt string        `yaml:"reviewed_at,omitempty" json:"reviewed_at,omitempty"`
-	Rationale  string        `yaml:"rationale,omitempty" json:"rationale,omitempty"`
+	MappingID  string             `yaml:"mapping_id" json:"mapping_id"`
+	ControlID  string             `yaml:"control_id" json:"control_id"`
+	AnnexAID   string             `yaml:"annex_a_id" json:"annex_a_id"`
+	Status     MappingStatus      `yaml:"status" json:"status"`
+	Source     MappingSource      `yaml:"source" json:"source"`
+	Provenance string             `yaml:"provenance,omitempty" json:"provenance,omitempty"`
+	ReviewedBy string             `yaml:"reviewed_by,omitempty" json:"reviewed_by,omitempty"`
+	ReviewedAt string             `yaml:"reviewed_at,omitempty" json:"reviewed_at,omitempty"`
+	Rationale  string             `yaml:"rationale,omitempty" json:"rationale,omitempty"`
+	Criteria   []MappingCriterion `yaml:"criteria,omitempty" json:"criteria,omitempty"`
 }
 
 // BundleMember binds an ExistingControl to a declared role in a ControlImplementationBundle.
 type BundleMember struct {
 	ControlID string     `yaml:"control_id" json:"control_id"`
 	Role      BundleRole `yaml:"role" json:"role"`
+}
+
+// BundleEvidenceRef binds a criterion to evidence from a member of its target role.
+type BundleEvidenceRef struct {
+	ControlID  string `yaml:"control_id" json:"control_id"`
+	EvidenceID string `yaml:"evidence_id" json:"evidence_id"`
 }
 
 // BundleCriterion records a consultant-defined sufficiency criterion for a bundle.
@@ -118,6 +144,7 @@ type BundleCriterion struct {
 	TargetRole      BundleRole               `yaml:"target_role" json:"target_role"`
 	EvaluationState CriterionEvaluationState `yaml:"evaluation_state" json:"evaluation_state"`
 	FailureOutcome  BundleFailureOutcome     `yaml:"failure_outcome,omitempty" json:"failure_outcome,omitempty"`
+	EvidenceRefs    []BundleEvidenceRef      `yaml:"evidence_refs,omitempty" json:"evidence_refs,omitempty"`
 }
 
 // ControlImplementationBundle explicitly aggregates complementary ExistingControls
@@ -256,6 +283,7 @@ type EffectivenessAssessmentRecord struct {
 	VerifiedBy string                       `yaml:"verified_by" json:"verified_by"`
 	VerifiedAt string                       `yaml:"verified_at" json:"verified_at"`
 	Notes      string                       `yaml:"notes,omitempty" json:"notes,omitempty"`
+	Evidence   []Evidence                   `yaml:"evidence,omitempty" json:"evidence,omitempty"`
 }
 
 // TreatmentDecision represents a Stage 4 treatment decision in treatments.yaml.
@@ -268,6 +296,10 @@ type TreatmentDecision struct {
 	ImplementationStatus       TreatmentImplementationStatus   `yaml:"implementation_status" json:"implementation_status"`
 	EffectivenessStatus        TreatmentEffectivenessStatus    `yaml:"effectiveness_status" json:"effectiveness_status"`
 	EffectivenessHistory       []EffectivenessAssessmentRecord `yaml:"effectiveness_history,omitempty" json:"effectiveness_history,omitempty"`
+	EffectivenessVerifiedBy    string                          `yaml:"effectiveness_verified_by,omitempty" json:"effectiveness_verified_by,omitempty"`
+	EffectivenessVerifiedAt    string                          `yaml:"effectiveness_verified_at,omitempty" json:"effectiveness_verified_at,omitempty"`
+	EffectivenessNotes         string                          `yaml:"effectiveness_notes,omitempty" json:"effectiveness_notes,omitempty"`
+	EffectivenessEvidence      []Evidence                      `yaml:"effectiveness_evidence,omitempty" json:"effectiveness_evidence,omitempty"`
 	Action                     string                          `yaml:"action" json:"action"`
 	Owner                      string                          `yaml:"owner" json:"owner"`
 	ApprovalAuthority          string                          `yaml:"approval_authority,omitempty" json:"approval_authority,omitempty"`
@@ -318,12 +350,17 @@ func (t *TreatmentDecision) ReassessEffectiveness(next TreatmentEffectivenessSta
 	if t.EffectivenessStatus != TreatEffUnassessed {
 		t.EffectivenessHistory = append(t.EffectivenessHistory, EffectivenessAssessmentRecord{
 			Status:     t.EffectivenessStatus,
-			VerifiedBy: verifiedBy,
-			VerifiedAt: verifiedAt,
-			Notes:      notes,
+			VerifiedBy: t.EffectivenessVerifiedBy,
+			VerifiedAt: t.EffectivenessVerifiedAt,
+			Notes:      t.EffectivenessNotes,
+			Evidence:   append([]Evidence(nil), t.EffectivenessEvidence...),
 		})
 	}
 	t.EffectivenessStatus = next
+	t.EffectivenessVerifiedBy = verifiedBy
+	t.EffectivenessVerifiedAt = verifiedAt
+	t.EffectivenessNotes = notes
+	t.EffectivenessEvidence = nil // old evidence cannot silently substantiate a new effectiveness assessment
 	return nil
 }
 
