@@ -13,6 +13,7 @@ import (
 	"github.com/had-nu/axora/internal/catalog"
 	"github.com/had-nu/axora/internal/domain"
 	"github.com/had-nu/axora/internal/report"
+	"github.com/had-nu/axora/internal/ui"
 	"github.com/had-nu/axora/internal/validate"
 	"github.com/had-nu/axora/internal/workspace"
 )
@@ -22,19 +23,19 @@ func usage(w io.Writer) {
 
 Usage:
   axora init --workspace DIR --organisation NAME --scope TEXT
-  axora validate --workspace DIR
-  axora assess --workspace DIR --actor NAME [--profile ID] [--baseline FILE] [--as-of YYYY-MM-DD] [--strict] [--format text|json|markdown|csv]
-  axora report --run FILE [--format text|json|markdown|csv]
-  axora soa --run FILE [--strict] [--format text|json|markdown|csv]
-  axora evidence --workspace DIR [--profile ID] [--format text|json|markdown|csv]
-  axora evidence --run FILE [--format text|json|markdown|csv]
-  axora diff --before FILE --after FILE [--format text|json|markdown|csv]
+  axora validate --workspace DIR [--format auto|text|json]
+  axora assess --workspace DIR --actor NAME [--profile ID] [--baseline FILE] [--as-of YYYY-MM-DD] [--strict] [--format auto|text|json|markdown|csv]
+  axora report --run FILE [--format auto|text|json|markdown|csv]
+  axora soa --run FILE [--strict] [--format auto|text|json|markdown|csv]
+  axora evidence --workspace DIR [--profile ID] [--format auto|text|json|markdown|csv]
+  axora evidence --run FILE [--format auto|text|json|markdown|csv]
+  axora diff --before FILE --after FILE [--format auto|text|json|markdown|csv]
   axora verify --run FILE [--expected SHA256]
-  axora risk --run FILE [--format text|json|markdown|csv]
-  axora roadmap --run FILE [--format text|json|markdown|csv]
+  axora risk --run FILE [--format auto|text|json|markdown|csv]
+  axora roadmap --run FILE [--format auto|text|json|markdown|csv]
   axora import --workspace DIR --kind assets|controls|evidence --file CSV [--apply]
   axora export --workspace DIR --kind assets|controls|evidence
-  axora history --workspace DIR
+  axora history --workspace DIR [--format auto|text|json]
   axora checkpoint --workspace DIR
   axora verify-history --workspace DIR --checkpoint FILE
   axora version
@@ -43,7 +44,7 @@ Exit codes: 0 success, 2 invalid inputs, 3 strict assessment or SoA incomplete, 
 }
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 func run(args []string, out, errOut io.Writer) int {
-	fail := func(code int, err error) int { fmt.Fprintln(errOut, "axora:", err); return code }
+	fail := func(code int, err error) int { fmt.Fprintln(errOut, "axora:", ui.Sanitize(err.Error())); return code }
 	if len(args) == 0 {
 		usage(errOut)
 		return 2
@@ -61,7 +62,10 @@ func run(args []string, out, errOut io.Writer) int {
 	cmd := args[0]
 	if cmd == "history" || cmd == "checkpoint" || cmd == "verify-history" {
 		dir := fs.String("workspace", ".", "workspace directory")
-		var checkpoint *string
+		var checkpoint, historyFormat *string
+		if cmd == "history" {
+			historyFormat = fs.String("format", "auto", "history format")
+		}
 		if cmd == "verify-history" {
 			checkpoint = fs.String("checkpoint", "", "externally retained checkpoint JSON")
 		}
@@ -91,6 +95,18 @@ func run(args []string, out, errOut io.Writer) int {
 			}
 			fmt.Fprintf(out, "Verified %d checkpoint runs; %d current runs.\n", len(expected.Entries), len(h.Entries))
 			return 0
+		}
+		if cmd == "history" {
+			f := ui.Format(out, *historyFormat, "json")
+			if f == "text" {
+				if err := report.RenderHistoryText(out, h); err != nil {
+					return fail(2, err)
+				}
+				return 0
+			}
+			if f != "json" {
+				return fail(2, fmt.Errorf("unsupported history format"))
+			}
 		}
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
@@ -183,7 +199,7 @@ func run(args []string, out, errOut io.Writer) int {
 	if cmd == "diff" {
 		before := fs.String("before", "", "earlier run")
 		after := fs.String("after", "", "later run")
-		format := fs.String("format", "markdown", "report format")
+		format := fs.String("format", "auto", "report format")
 		if err := fs.Parse(args[1:]); err != nil {
 			if err == flag.ErrHelp {
 				return 0
@@ -237,7 +253,7 @@ func run(args []string, out, errOut io.Writer) int {
 	}
 	if cmd == "report" || cmd == "soa" || cmd == "risk" || cmd == "roadmap" {
 		path := fs.String("run", "", "historical run JSON")
-		format := fs.String("format", "markdown", "report format")
+		format := fs.String("format", "auto", "report format")
 		var soaStrict *bool
 		if cmd == "soa" {
 			soaStrict = fs.Bool("strict", false, "exit 3 if the draft has incomplete mandatory information")
@@ -300,6 +316,9 @@ func run(args []string, out, errOut io.Writer) int {
 	dir := fs.String("workspace", ".", "workspace directory")
 	var org, scope, actor, asOf, format, profileID, evidenceRun, baseline *string
 	var strict *bool
+	if cmd == "validate" {
+		format = fs.String("format", "auto", "validation format")
+	}
 	if cmd == "init" {
 		org = fs.String("organisation", "", "organisation name")
 		scope = fs.String("scope", "", "scope statement")
@@ -309,13 +328,13 @@ func run(args []string, out, errOut io.Writer) int {
 	}
 	if cmd == "evidence" {
 		evidenceRun = fs.String("run", "", "historical run (instead of current workspace)")
-		format = fs.String("format", "markdown", "report format")
+		format = fs.String("format", "auto", "report format")
 	}
 	if cmd == "assess" {
 		actor = fs.String("actor", "", "declared assessor")
 		baseline = fs.String("baseline", "", "explicit prior assessment run")
 		asOf = fs.String("as-of", time.Now().UTC().Format(domain.DateLayout), "assessment date")
-		format = fs.String("format", "text", "report format")
+		format = fs.String("format", "auto", "report format")
 		strict = fs.Bool("strict", false, "fail on accountability gaps or unassessed controls")
 	}
 	if err := fs.Parse(args[1:]); err != nil {
@@ -351,7 +370,7 @@ func run(args []string, out, errOut io.Writer) int {
 		if err := workspace.Init(*dir, strings.TrimSpace(*org), strings.TrimSpace(*scope), cat); err != nil {
 			return fail(2, err)
 		}
-		fmt.Fprintf(out, "Initialised %s with %d unassessed controls. Review scope and policy defaults before assessment.\n", *dir, len(cat.Controls))
+		fmt.Fprintf(out, "Initialised %s with %d unassessed controls. Review scope and policy defaults before assessment.\n", ui.Sanitize(*dir), len(cat.Controls))
 		return 0
 	}
 	ws, hash, err := workspace.Load(*dir)
@@ -366,6 +385,27 @@ func run(args []string, out, errOut io.Writer) int {
 		vr.StructuralErrors = append(vr.StructuralErrors, validate.ValidationIssue{Code: "invalid_evidence_policy", Entity: "config", Message: "positive default_max_age_days required"})
 	}
 	if cmd == "validate" || vr.HasStructuralErrors() {
+		if cmd == "validate" {
+			f := ui.Format(out, *format, "json")
+			if f == "text" {
+				if err := report.RenderValidationText(out, vr); err != nil {
+					return fail(2, err)
+				}
+				if vr.HasStructuralErrors() {
+					return 2
+				}
+				return 0
+			}
+			if f != "json" {
+				return fail(2, fmt.Errorf("unsupported validation format"))
+			}
+		} else if cmd == "assess" && ui.Format(out, *format, "markdown") == "text" {
+			if err := report.RenderValidationText(out, vr); err != nil {
+				return fail(2, err)
+			}
+			return 2
+		}
+
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
 		if err := enc.Encode(vr); err != nil {
@@ -395,7 +435,7 @@ func run(args []string, out, errOut io.Writer) int {
 		return fail(2, err)
 	}
 	switch *format {
-	case "text", "markdown", "json", "csv":
+	case "auto", "text", "markdown", "json", "csv":
 	default:
 		return fail(2, fmt.Errorf("unsupported report format"))
 	}
@@ -415,7 +455,7 @@ func run(args []string, out, errOut io.Writer) int {
 	if err != nil {
 		return fail(2, err)
 	}
-	fmt.Fprintln(errOut, "Saved run:", path)
+	fmt.Fprintln(errOut, "Saved run:", ui.Sanitize(path))
 	if err := report.Render(out, r, *format); err != nil {
 		return fail(2, err)
 	}

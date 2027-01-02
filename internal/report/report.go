@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/had-nu/axora/internal/ui"
 	"io"
 	"os"
 	"path/filepath"
@@ -223,6 +224,10 @@ func spreadsheet(s string) string {
 	return s
 }
 func Render(w io.Writer, r Run, format string) error {
+	format = ui.Format(w, format, "markdown")
+	if format == "text" {
+		return renderAssessmentText(w, r)
+	}
 	switch format {
 	case "json":
 		enc := json.NewEncoder(w)

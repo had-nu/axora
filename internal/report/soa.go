@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"github.com/had-nu/axora/internal/ui"
 	"io"
 	"strings"
 	"time"
@@ -198,6 +199,10 @@ func BuildSoA(r Run) (SoA, error) {
 }
 
 func RenderSoA(w io.Writer, s SoA, format string) error {
+	format = ui.Format(w, format, "markdown")
+	if format == "text" {
+		return renderSoAText(w, s)
+	}
 	switch format {
 	case "json":
 		enc := json.NewEncoder(w)

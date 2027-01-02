@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"github.com/had-nu/axora/internal/ui"
 	"io"
 	"reflect"
 	"sort"
@@ -381,6 +382,10 @@ func Compare(a, b Run) (Comparison, error) {
 }
 
 func RenderDiff(w io.Writer, d Comparison, format string) error {
+	format = ui.Format(w, format, "markdown")
+	if format == "text" {
+		return renderDiffText(w, d)
+	}
 	switch format {
 	case "json":
 		e := json.NewEncoder(w)
